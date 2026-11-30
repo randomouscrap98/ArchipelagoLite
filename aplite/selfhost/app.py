@@ -399,8 +399,9 @@ class SelfHostScreen(Screen):
         yield Static(id="room")
         yield Label("Server console", classes="heading")
         yield RichLog(id="console", wrap=True, markup=False)
-        yield Input(placeholder="Server command, e.g. /players or /help (Enter sends; wakes a sleeping room)",
-                    id="command")
+        from aplite.tui import CommandInput  # same input as the client console: up/down recalls history
+        yield CommandInput(placeholder="Server command, e.g. /players or /help (Enter sends; wakes a sleeping room)",
+                           id="command")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -659,6 +660,7 @@ class SelfHostScreen(Screen):
             selfhost.wake(self.info)
         selfhost.send_command(self.info, text)
         self.query_one("#console", RichLog).write(Text(f"> {text}", style="bold"))
+        event.input.remember(text)
         event.input.value = ""
 
 
