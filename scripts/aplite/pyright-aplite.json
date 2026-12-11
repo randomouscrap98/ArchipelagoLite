@@ -1,0 +1,12 @@
+{
+  "include": ["../../aplite"],
+  "extraPaths": ["../.."],
+  "venvPath": "../../ignore",
+  "venv": ".venv-aplite-container",
+  "pythonVersion": "3.13",
+  "typeCheckingMode": "off",
+  "reportPossiblyUnbound": "error",
+  "reportUndefinedVariable": "error",
+  "reportUnboundVariable": "error",
+  "reportMissingImports": "none"
+}

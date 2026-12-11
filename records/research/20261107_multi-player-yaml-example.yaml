@@ -1,0 +1,385 @@
+name: stealthosu
+description: I confirm I have completed all of the submitted games in a multiworld, palex00
+game: osu!
+osu!:
+  progression_balancing: 0
+  accessibility: full
+  starting_songs: '5'
+  additional_songs: '40'
+  additional_item_percentage: '80'
+  disable_difficulty_reduction: false
+  minimum_grade: 'off'
+  difficulty_sync: strict_any
+  disallow_converts: false
+  maximum_length: 170
+  minimum_length: '30'
+  minimum_age: '2025'
+  maximum_age: '2007'
+  exclude_standard: false
+  minimum_difficulty_standard: '0'
+  maximum_difficulty_standard: 308
+  exclude_catch: true
+  minimum_difficulty_catch: '0'
+  maximum_difficulty_catch: '1000'
+  exclude_taiko: true
+  minimum_difficulty_taiko: '0'
+  maximum_difficulty_taiko: '1000'
+  exclude_4k: true
+  minimum_difficulty_4k: '0'
+  maximum_difficulty_4k: '1000'
+  exclude_7k: true
+  minimum_difficulty_7k: '0'
+  maximum_difficulty_7k: '1000'
+  exclude_other_keys: true
+  minimum_difficulty_other: '0'
+  maximum_difficulty_other: '1000'
+  performance_points_count_percentage: '20'
+  performance_points_win_count_percentage: '80'
+  explicit_lyrics: false
+  enable_loved: false
+  shuffle_included_songs: false
+  include_songs: []
+  exclude_songs: []
+  local_items: Performance Points
+  non_local_items: []
+  start_inventory: {}
+  start_hints: []
+  start_location_hints: []
+  exclude_locations: []
+  priority_locations: []
+  item_links: []
+  plando_items: []
+
+---
+
+name: stealthmansion
+
+description: I confirm I have completed all of the submitted games in a multiworld, palex00
+
+game: Piranesi Restoration Project
+requires:
+  version: 0.6.8 # Version of Archipelago required for this yaml to work as expected.
+  game:
+    Piranesi Restoration Project: 1.0.0 # Version of the world required for this yaml to work as expected.
+
+Piranesi Restoration Project:
+  ################
+  # Game Options #
+  ################
+  progression_balancing:
+    # A system that can move progression earlier, to try and prevent the player from getting stuck and bored early.
+    #
+    # A lower setting means more getting stuck. A higher setting means less getting stuck.
+    #
+    # You can define additional values between the minimum and maximum values.
+    # Minimum value is 0
+    # Maximum value is 99
+    random: 0
+    random-low: 0 # random value weighted towards lower values
+    random-high: 0 # random value weighted towards higher values
+    random-range-0-99: 0 # random value between 0 and 99
+    disabled: 50 # equivalent to 0
+    normal: 0 # equivalent to 50
+    extreme: 0 # equivalent to 99
+
+  accessibility:
+    # Set rules for reachability of your items/locations.
+    #
+    # **Full:** ensure everything can be reached and acquired.
+    #
+    # **Minimal:** ensure what is needed to reach your goal can be acquired.
+    full: 50
+    minimal: 0
+
+  ###########################
+  # Item & Location Options #
+  ###########################
+  local_items:
+    # Forces these items to be in their native world.
+    []
+
+  non_local_items:
+    # Forces these items to be outside their native world.
+    []
+
+  start_inventory:
+    # Start with the specified amount of these items. Example: "Bomb: 1"
+    {}
+
+  start_hints:
+    # Start with these item's locations prefilled into the ``!hint`` command.
+    []
+
+  start_location_hints:
+    # Start with these locations and their item prefilled into the ``!hint`` command.
+    []
+
+  exclude_locations:
+    # Prevent these locations from having an important item.
+    []
+
+  priority_locations:
+    # Prevent these locations from having an unimportant item.
+    []
+
+  item_links:
+    # Share part of your item pool with other players.
+    []
+
+  plando_items:
+    # Generic items plando.
+    []
+
+---
+
+name: stealthmail
+description: I confirm I have completed all of the submitted games in a multiworld, palex00
+game: Air Delivery
+Air Delivery:
+  progression_balancing: 0
+  accessibility: full
+  local_items: []
+  non_local_items: []
+  start_inventory: {}
+  start_hints: []
+  start_location_hints: []
+  exclude_locations: []
+  priority_locations: []
+  item_links: []
+  plando_items: []
+
+---
+
+name: stealthloops
+description: I confirm I have completed all of the submitted games in a multiworld, palex00
+game: Idle Loops
+Idle Loops:
+  progression_balancing: 0
+  accessibility: full
+  death_link: false
+  goal: z4
+  logic_vanilla: false
+  logic_mana_reduction: true
+  logic_glasses: true
+  item_glasses: true
+  logic_party: true
+  logic_fight_heal: '75'
+  logic_haggle: false
+  location_progress: true
+  location_skill_toggle: true
+  location_buff_toggle: true
+  location_multipart_toggle: true
+  item_search: true
+  item_shop: false
+  location_z1_shop: true
+  location_z1_shop_expensive: true
+  location_z3_shop: true
+  batch_z2: true
+  item_pots: false
+  filler_starting_mana: true
+  filler_starting_gold: true
+  filler_extra_mana_pot: true
+  filler_nothing: goal_based
+  filler_trap: 0
+  item_progressive_lootable: goal_based
+  game_speed: goal_based
+  item_game_speed: goal_based
+  stat_exp_mult: 3
+  item_exp_mult: 3
+  skill_exp_mult: 3
+  bonus: 1_week
+  mod_ui_crime: true
+  mod_color: true
+  logic_fight: goal_based
+  logic_z2_mana: true
+  location_skill: goal_based
+  location_alchemy: goal_based
+  location_crafting: goal_based
+  location_mancy: goal_based
+  location_heal: goal_based
+  location_fight: goal_based
+  location_sd: goal_based
+  location_ritual: goal_based
+  location_ld: goal_based
+  z1_shop_expensive_max: goal_based
+  location_trolls: '5'
+  location_mind: '1'
+  logic_vanilla_all: false
+  local_items: []
+  non_local_items: []
+  start_inventory: {}
+  start_hints: []
+  start_location_hints: []
+  exclude_locations: []
+  priority_locations: []
+  item_links: []
+  plando_items: []
+
+---
+
+name: stealthclassic
+description: I confirm I have completed all of the submitted games in a multiworld, palex00
+game: Celeste Classic
+Celeste Classic:
+  progression_balancing: 0
+  accessibility: full
+  death_link: false
+  death_link_amnesty: '10'
+  strawberries_required: '12'
+  logic_difficulty: developer_intended
+  local_items: []
+  non_local_items: []
+  start_inventory: {}
+  start_hints: []
+  start_location_hints: []
+  exclude_locations: []
+  priority_locations: []
+  item_links: []
+  plando_items: []
+
+---
+
+name: stealthriger
+description: I confirm I have completed all of the submitted games in a multiworld, palex00
+game: A Space Archipelago
+A Space Archipelago:
+  progression_balancing: 0
+  accessibility: full
+  goal: warp_sling_array
+  start_planet: riger_4
+  soft_logic: true
+  double_important_items: true
+  min_tech_cost: '5'
+  max_tech_cost: '500000'
+  min_special_tech_cost: '5'
+  max_special_tech_cost: '100000'
+  research_tree_layout: individual_trees
+  research_with_general_science: '10'
+  tech_cost_bias: '3'
+  early_construction_slots: '1'
+  early_colony_ship: true
+  empty_traps: '0'
+  yoink_traps: '0'
+  forget_traps: '0'
+  local_items: []
+  non_local_items: []
+  start_inventory: {}
+  start_inventory_from_pool: {}
+  start_hints: []
+  start_location_hints: []
+  exclude_locations: []
+  priority_locations: []
+  item_links: []
+  plando_items: []
+
+---
+
+name: stealthwiki
+description: I confirm I have completed all of the submitted games in a multiworld, palex00
+game: Wikipelago
+Wikipelago:
+  progression_balancing: 0
+  accessibility: full
+  check_count: '40'
+  required_fragments: '7'
+  additional_fragments_in_pool: 4
+  start_rounds_unlocked: 1
+  rounds_per_unlock: '5'
+  random_goal_article: true
+  searchsanity: true
+  scrollsanity: true
+  randomize_tables: false
+  randomize_pictures: false
+  randomize_incipit: false
+  randomize_infoboxes: false
+  randomize_toc: false
+  randomize_navboxes: false
+  randomize_hatnotes: false
+  randomize_references: false
+  search_starting_letters: all_vowels
+  wikipedia_language: en
+  include_video_games: true
+  include_movies: true
+  include_tv_shows: true
+  include_anime_manga: true
+  include_sports: true
+  include_science_space: true
+  include_technology: true
+  include_history: true
+  include_geography: true
+  include_food_cuisine: true
+  include_art_literature: true
+  include_mythology_folklore: true
+  include_music: true
+  include_politics: true
+  include_famous_people: true
+  include_miscellaneous: true
+  include_animals: true
+  include_biology_medicine: true
+  include_sensitive_pages: false
+  goal_article_preset: dark_souls
+  deaths: false
+  death_link: false
+  link_bombs: false
+  link_bomb_density: few
+  trap_count: 5
+  trap_type: all
+  trap_link: false
+  toggle_bingo_letterpairs: true
+  bingo_letterpairs_grid: '5'
+  bingo_cards_start: 0
+  bingo_card_unlocks: '2'
+  bingo_stamp_unlocks: '6'
+  back_depth_start: '0'
+  back_depth_unlocks: '3'
+  target_rerolls_start: '1'
+  target_reroll_unlocks: '2'
+  branch_count: 3
+  branch_length: '5'
+  additional_branch_keys: '1'
+  local_items: []
+  non_local_items: []
+  start_inventory: {}
+  start_hints: []
+  start_location_hints: []
+  exclude_locations: []
+  priority_locations: []
+  item_links: []
+  plando_items: []
+
+---
+
+name: stealthdice
+description:  I confirm I have completed all of the submitted games in a multiworld, palex00
+game: Yacht Dice
+Yacht Dice:
+  progression_balancing: 0
+  accessibility: full
+  game_difficulty: hard
+  score_for_last_check: '1000'
+  score_for_goal: '777'
+  minimal_number_of_dice_and_rolls: 5_dice_and_3_rolls
+  number_of_dice_fragments_per_dice: '4'
+  number_of_roll_fragments_per_roll: '4'
+  alternative_categories: 8
+  allow_manual_input: yes_allow
+  weight_of_dice: '5'
+  weight_of_roll: '20'
+  weight_of_fixed_score_multiplier: '30'
+  weight_of_step_score_multiplier: 20
+  weight_of_double_category: '50'
+  weight_of_points: '20'
+  points_size: medium
+  minimize_extra_items: no_dont
+  add_bonus_points: sure
+  add_story_chapters: never
+  which_story: random_story
+  local_items: []
+  non_local_items: []
+  start_inventory: {}
+  start_hints: []
+  start_location_hints: []
+  exclude_locations: []
+  priority_locations: []
+  item_links: []
+  plando_items: []
