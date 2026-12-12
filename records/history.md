@@ -23,6 +23,7 @@ The retired `ignore/claude` notes were migrated on 2026-12-11. The full raw work
 
 ## Work log
 
+- 2026-12-11 — [Generate: add all in folder](reports/20261211_generate-add-folder.md) — Ctrl+A adds every YAML in the browsed folder (before Ctrl+O in the footer); shared add/skip/log path with Ctrl+O.
 - 2026-12-11 — [Migrate the Claude notes to records](reports/20261211_ignore-claude-migration.md) — split the retired wiki into reports, research and discussions; rewrote links; moved the test scripts to `scripts/aplite/`; left `ignore/claude` untouched.
 - 2026-11-29 — [Post-lite.15 maintenance](reports/20261129_post-lite15-maintenance.md) — self-host console command history; the container moved from Alpine/musl to Arch/glibc; smoke expectations updated.
 - 2026-11-21 — [v0.6.8-lite.15](reports/20261121_v0.6.8-lite.15.md) — multi-slot Text Client, room password dialog, APWorld Manager core-world fixes, UT command autocomplete, self-host fixes.

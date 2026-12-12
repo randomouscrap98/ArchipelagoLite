@@ -997,6 +997,42 @@ async def generate_players() -> None:
         settings.get_settings = original
 
 
+async def generate_folder() -> None:
+    """Ctrl+A: appends every .yaml/.yml in the browsed folder (not dotfiles, other extensions or subfolders), skipping
+    ones already listed; listed before Ctrl+O in the footer."""
+    from aplite import prefs
+    from aplite.generate_gui import GenerateApp
+    tmp = tmp_tree()
+    folder = tmp / "picked"
+    (folder / "sub").mkdir(parents=True)
+    (folder / "sub" / "s.yaml").write_text("name: S\ngame: Ocarina of Time\n")
+    for name, slot in (("a.yaml", "A"), ("b.YML", "B"), ("c.txt", "C"), (".d.yaml", "D")):
+        (folder / name).write_text(f"name: {slot}\ngame: Ocarina of Time\n")
+    (tmp / "empty").mkdir()
+    prefs.put("generate_dir", str(folder))
+    app = record(GenerateApp())
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, 0.5)
+        screen = app.screen
+        keys = [widget.key for widget in screen.query("FooterKey")]
+        check("folder: ctrl+a before ctrl+o", "ctrl+a" in keys and keys.index("ctrl+a") < keys.index("ctrl+o"), keys)
+        goto_tree(screen.query_one("FilteredTree"), "a.yaml")
+        await pilot.press("enter")
+        await settle(pilot)
+        await pilot.press("ctrl+a")
+        await settle(pilot)
+        names = [entry.path.name for entry in screen.entries]
+        check("folder: YAMLs appended", names == ["a.yaml", "b.YML"], names)
+        log = "\n".join(strip.text for strip in screen.query_one("#log").lines)
+        check("folder: summary logged", "Added 1 from picked (1 already listed)." in log, log[-300:])
+        screen.query_one("FilteredTree").go_to(tmp / "empty")
+        await settle(pilot)
+        await pilot.press("ctrl+a")
+        await settle(pilot)
+        log = "\n".join(strip.text for strip in screen.query_one("#log").lines)
+        check("folder: empty folder logged", "No YAMLs in empty" in log and len(screen.entries) == 2, log[-200:])
+
+
 async def generate_meta() -> None:
     """The meta line under the YAML list: hidden, host.yaml's meta, a picked one (replacing it), two picked."""
     from aplite import generate_gui, prefs
@@ -1628,7 +1664,7 @@ def prefs_defaults() -> None:
 TESTS = {
     "selfhost_settings": selfhost_settings, "command_suggester": command_suggester, "selfhost_games_click": selfhost_games_click, "host_settings": host_settings, "options_creator": options_creator,
     "options_players": options_players,
-    "file_picker": file_picker, "generate_gui": generate_gui, "generate_meta": generate_meta, "generate_players": generate_players, "docs_reader": docs_reader, "colors": colors_and_hints, "hints": client_hints, "log_select": client_log_select,
+    "file_picker": file_picker, "generate_gui": generate_gui, "generate_meta": generate_meta, "generate_players": generate_players, "generate_folder": generate_folder, "docs_reader": docs_reader, "colors": colors_and_hints, "hints": client_hints, "log_select": client_log_select,
     "game_pickers": game_pickers, "selfhost_helpers": selfhost_helpers, "prompt_relay": prompt_relay,
     "launcher_cache": launcher_cache, "launcher_duplicates": launcher_duplicates, "prefs_defaults": prefs_defaults,
     "generate_relay": generate_relay, "web_pages": web_pages,

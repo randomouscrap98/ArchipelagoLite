@@ -98,7 +98,8 @@ this when you press Check or after a client crash, and never installs anything w
 
 1. **Options Creator** makes a player YAML for any installed game. It saves to your Players folder.
 2. **Generate Seed** builds the multiworld. Pick the YAMLs you want from the file list on the left (Enter adds one,
-   Ctrl+O adds everything in your Players folder), then press Ctrl+G. It checks your YAMLs for problems before it
+   Ctrl+A adds every YAML in the folder you're browsing, Ctrl+O adds everything in your Players folder), then press
+   Ctrl+G. It checks your YAMLs for problems before it
    starts.
 3. When it's done, you can upload the game to archipelago.gg or host it yourself, right from the same screen.
 

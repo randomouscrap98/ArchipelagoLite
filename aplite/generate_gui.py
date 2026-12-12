@@ -330,6 +330,7 @@ class GenerateModal(ModalScreen[None]):
 class GenerateScreen(Screen):
     BINDINGS = [Binding("ctrl+t", "toggle_all", "Show all files"), SORT_BINDING,
                 Binding("ctrl+g", "generate", "Generate"), Binding("ctrl+r", "recheck", "Recheck"),
+                Binding("ctrl+a", "add_folder", "Add all in folder"),
                 Binding("ctrl+o", "add_players", "Add Players folder"), Binding("delete", "remove", "Remove", show=False)]
 
     def __init__(self) -> None:
@@ -389,6 +390,20 @@ class GenerateScreen(Screen):
         if not folder.is_dir():
             self.log_line(f"No player files folder: {folder}", "red")
             return
+        self.add_all(folder, files)
+
+    def action_add_folder(self) -> None:
+        """Every .yaml/.yml file (not dotfiles or subfolders) in the browser's folder that isn't listed yet."""
+        folder = self.query_one(FilteredTree).folder()
+        files = sorted(f for f in folder.iterdir() if f.is_file() and not f.name.startswith(".")
+                       and f.suffix.lower() in SUFFIXES)
+        if not files:
+            self.log_line(f"No YAMLs in {folder.name or folder}", "yellow")
+            return
+        prefs.put(PREF_KEY, str(folder))
+        self.add_all(folder, files)
+
+    def add_all(self, folder: Path, files: list[Path]) -> None:
         new = [path for path in files if not self.listed(path)]
         for path in new:
             self.append(path)
