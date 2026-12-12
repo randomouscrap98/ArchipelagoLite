@@ -23,6 +23,8 @@ The retired `ignore/claude` notes were migrated on 2026-12-11. The full raw work
 
 ## Work log
 
+- 2026-12-11 — [Hints tab: UT In Logic column](reports/20261211_hints-in-logic-column.md) — with Universal Tracker, the Hints tab shows Found / In Logic / Not Found per hint, as in UT's Kivy client, but a gray ??? for hints in other worlds.
+- 2026-12-11 — [Agent setup paths](reports/20261211_claude-md-paths.md) — `.claude/CLAUDE.md` pointed at the retired `ignore/claude`; now `records/` and `scripts/aplite/`, venv rebuild check and behavior.py invocation fixed.
 - 2026-12-11 — [Generate: add all in folder](reports/20261211_generate-add-folder.md) — Ctrl+A adds every YAML in the browsed folder (before Ctrl+O in the footer); shared add/skip/log path with Ctrl+O.
 - 2026-12-11 — [Migrate the Claude notes to records](reports/20261211_ignore-claude-migration.md) — split the retired wiki into reports, research and discussions; rewrote links; moved the test scripts to `scripts/aplite/`; left `ignore/claude` untouched.
 - 2026-11-29 — [Post-lite.15 maintenance](reports/20261129_post-lite15-maintenance.md) — self-host console command history; the container moved from Alpine/musl to Arch/glibc; smoke expectations updated.

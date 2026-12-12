@@ -1255,12 +1255,16 @@ async def client_hints() -> None:
     ctx.player_names = {1: "Me", 2: "You"}
     ctx.jsontotextparser = colors.make_parser(ctx)
     ctx.stored_data["_read_hints_0_1"] = [
-        {"receiving_player": 1, "finding_player": 2, "item": 1, "location": 1, "entrance": "", "found": False,
+        {"receiving_player": 1, "finding_player": 1, "item": 1, "location": 1, "entrance": "", "found": False,
          "item_flags": 1, "status": HintStatus.HINT_PRIORITY},
         {"receiving_player": 2, "finding_player": 1, "item": 1, "location": 1, "entrance": "Door", "found": True,
          "item_flags": 0, "status": HintStatus.HINT_FOUND},
+        {"receiving_player": 1, "finding_player": 2, "item": 1, "location": 1, "entrance": "", "found": False,
+         "item_flags": 1, "status": HintStatus.HINT_UNSPECIFIED},
     ]
     class FakeTracker:
+        locations_available = [1]
+
         def set_get_ut_color(self, func):
             self.color = func
     ctx.tracker_core = FakeTracker()
@@ -1280,8 +1284,8 @@ async def client_hints() -> None:
         await settle(pilot)
         check("tracker: esc -> command input", type(app.focused).__name__ == "CommandInput", app.focused)
         table = app.query_one("#hints")
-        check("hints: two rows", table.row_count == 2, table.row_count)
-        first, second = table.get_row_at(0), table.get_row_at(1)
+        check("hints: three rows", table.row_count == 3, table.row_count)
+        first, second = table.get_row_at(0), table.get_row_at(2)  # found sorts last
         check("hints: priority first", first[5].plain == "Priority", first[5].plain)
         check("hints: priority role style", first[5].style.color == colors.marker("hint_priority"), first[5].style)
         check("hints: own non-found underlined", any("underline" in str(span.style) for span in first[5].spans))
@@ -1289,12 +1293,24 @@ async def client_hints() -> None:
               second[5].style)
         check("hints: entrance role", second[4].style.color == colors.marker("entrance"))
         check("hints: vanilla entrance", first[4].plain == "Vanilla")
+        check("hints: UT adds In Logic column", [str(c.label) for c in table.columns.values()][-1] == "In Logic",
+              [str(c.label) for c in table.columns.values()])
+        check("hints: in logic", first[6].plain == "In Logic"
+              and first[6].style.color == colors.marker("tracker_hinted_in_logic"), first[6])
+        check("hints: found logic cell", second[6].plain == "Found", second[6].plain)
+        other = table.get_row_at(1)
+        check("hints: other world unknown", other[6].plain == "???" and other[6].style.dim, other[6])
+        ctx.tracker_core.locations_available = []
+        await settle(pilot, 0.7)
+        first = table.get_row_at(0)
+        check("hints: logic change re-renders", first[6].plain == "Not Found"
+              and first[6].style.color == colors.marker("tracker_out_of_logic"), first[6])
         sent = []
         ctx.update_hint = lambda location, player, status: sent.append((location, player, status))
         await pilot.press("ctrl+n")  # Tracker -> Hints
         await settle(pilot)
         table.focus()
-        table.move_cursor(row=1)
+        table.move_cursor(row=2)
         await pilot.press("enter")
         await settle(pilot)
         check("hints: found row has no popup", not isinstance(app.screen, tui.HintStatusModal), app.screen)
@@ -1306,7 +1322,7 @@ async def client_hints() -> None:
             check("hints: popup highlights current", app.screen.query_one("OptionList").highlighted == 1)
             await pilot.press("down", "enter")
             await settle(pilot)
-            check("hints: avoid sent", sent == [(1, 2, HintStatus.HINT_AVOID)], sent)
+            check("hints: avoid sent", sent == [(1, 1, HintStatus.HINT_AVOID)], sent)
             check("hints: popup closed", not isinstance(app.screen, tui.HintStatusModal), app.screen)
         commands = []
         app.run_command = commands.append

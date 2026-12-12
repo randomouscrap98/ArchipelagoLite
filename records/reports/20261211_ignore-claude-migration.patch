@@ -1,0 +1,10 @@
+--- a/20261211_ignore-claude-migration.md
++++ b/20261211_ignore-claude-migration.md
+@@ -190,7 +190,6 @@
+ 
+ ## Follow-ups
+ 
+-- The user retires `ignore/claude`; the records and `scripts/aplite/` do not depend on it.
+ - `checks.py` was not run for every group (`options`/`editors`), and `manual_check.py` was not run. The suites that
+   were run after the move are listed under Verification.
+ - Open work and reminders are tracked in [todo.md](../todo.md).

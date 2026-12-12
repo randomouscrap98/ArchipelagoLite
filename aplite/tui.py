@@ -445,7 +445,7 @@ class ClientApp(AppliteApp):
         self.ctx = ctx
         self.command_processor = ctx.command_processor(ctx)
         self.logger_tabs: dict[str, RichLog] = {}
-        self._hints_snapshot: list | None = None
+        self._hints_snapshot: tuple | None = None
         self._hint_rows: list[tuple[dict, int, bool]] = []
         """(hint, status, editable) per hints table row; row keys index this."""
         self._world_errors: set[tuple] = set()
@@ -496,6 +496,8 @@ class ClientApp(AppliteApp):
         self.title = type(self.ctx).__name__
         self.query_one("#hints", DataTable).add_columns("Receiving", "Item", "Finding", "Location", "Entrance",
                                                         "Status")
+        if tracker.supported(self.ctx):
+            self.query_one("#hints", DataTable).add_column("In Logic")
         for name, msg in log_buffer.records:
             self.route_log(name, msg)
         log_buffer.sink = self.write_log
@@ -591,9 +593,11 @@ class ClientApp(AppliteApp):
     def refresh_hints(self) -> None:
         ctx = self.ctx
         hints = read_hints(ctx)
-        if hints == self._hints_snapshot:
+        logic = tracker.hint_logic(ctx)
+        snapshot = ([dict(hint) for hint in hints], logic and set(logic.available))
+        if snapshot == self._hints_snapshot:
             return
-        self._hints_snapshot = [dict(hint) for hint in hints]
+        self._hints_snapshot = snapshot
         from NetUtils import HintStatus
         names, roles, order = hint_status_display()
 
@@ -616,7 +620,7 @@ class ClientApp(AppliteApp):
             editable = status != HintStatus.HINT_FOUND and ctx.slot_concerns_self(hint["receiving_player"])
             if editable:
                 status_text.stylize("underline")
-            table.add_row(
+            cells = [
                 render({"type": "player_id", "text": hint["receiving_player"]}),
                 render({"type": "item_id", "text": hint["item"], "flags": hint["item_flags"],
                         "player": hint["receiving_player"]}),
@@ -624,8 +628,11 @@ class ClientApp(AppliteApp):
                 render({"type": "location_id", "text": hint["location"], "player": hint["finding_player"]}),
                 Text(hint["entrance"], style=colors.style("entrance")) if hint["entrance"] else Text("Vanilla"),
                 status_text,
-                key=str(len(self._hint_rows)),
-            )
+            ]
+            if logic:
+                cells.append(logic.cell(hint["location"], status == HintStatus.HINT_FOUND,
+                                        ctx.slot_concerns_self(hint["finding_player"])))
+            table.add_row(*cells, key=str(len(self._hint_rows)))
             self._hint_rows.append((hint, status, editable))
         if table.row_count:
             table.move_cursor(row=min(cursor, table.row_count - 1), animate=False)

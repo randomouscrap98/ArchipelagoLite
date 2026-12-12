@@ -84,7 +84,7 @@ Pick your game's client in the launcher, or open a patch file with **Open Patch*
 connect bar (for example `archipelago.gg:38281`), then your slot name when asked.
 
 Once you're connected, the client has tabs for the log, your items, hints and (with Universal Tracker installed) a
-tracker. Ctrl+F searches the current tab. Commands like `/hint` work just like the official client, and Tab
+tracker. With Universal Tracker, the Hints tab also has UT's In Logic column. Ctrl+F searches the current tab. Commands like `/hint` work just like the official client, and Tab
 completes them.
 
 Manual games are supported too: Lite has its own Manual client, so any manual apworld works.

@@ -81,6 +81,32 @@ def supported(ctx: CommonContext) -> bool:
     return hasattr(ctx, "tracker_core")
 
 
+class HintLogic:
+    """UT's "In Logic" hints column (TrackerHintLabel in its kivy client): Found, In Logic if the hint's location is
+    in UT's reachable list, else Not Found. UT only knows our own world's logic but doesn't check whose world the
+    location is in (so it shows Not Found there, or a wrong In Logic on an id clash); we show a gray ??? instead."""
+
+    def __init__(self, available: typing.Collection[int]) -> None:
+        self.available = available
+
+    def cell(self, location: int, found: bool, ours: bool) -> Text:
+        """`ours`: the location is in this slot's world (the hint's finding player concerns us)."""
+        if found:
+            return Text("Found", style=colors.style("hint_found"))
+        if not ours:
+            return Text("???", style=Style(dim=True))
+        if location in self.available:
+            return Text("In Logic", style=colors.style("tracker_hinted_in_logic"))
+        return Text("Not Found", style=colors.style("tracker_out_of_logic"))
+
+
+def hint_logic(ctx: CommonContext) -> HintLogic | None:
+    """The hints column's logic, or None without UT."""
+    if not supported(ctx):
+        return None
+    return HintLogic(getattr(ctx.tracker_core, "locations_available", None) or ())
+
+
 # UT's tab completion: commands whose argument is an item or location name (used by tui.CommandSuggester).
 # /get_logical_path also takes region names; not completed (would need UT's generated world).
 ARG_KINDS = {"/manually_collect": "item", "/get_logical_path": "location", "/explain": "location",
