@@ -23,6 +23,7 @@ The retired `ignore/claude` notes were migrated on 2026-12-11. The full raw work
 
 ## Work log
 
+- 2026-12-12 — [UT multi-core spike](reports/20261212_ut-multi-core-spike.md) — UT cores share one launch generation (YAML'd) or regenerate per slot (YAML-less) without cross-talk; settings, watcher-task and tag traps found.
 - 2026-12-12 — [UT support in the multi-slot client](research/20261212_multi-client-ut-support.md) — integration shape, YAML-less versus YAML-based generation, shared-state risks and the two-core spike.
 - 2026-12-11 — [Hints tab: UT In Logic column](reports/20261211_hints-in-logic-column.md) — with Universal Tracker, the Hints tab shows Found / In Logic / Not Found per hint, as in UT's Kivy client, but a gray ??? for hints in other worlds.
 - 2026-12-11 — [Agent setup paths](reports/20261211_claude-md-paths.md) — `.claude/CLAUDE.md` pointed at the retired `ignore/claude`; now `records/` and `scripts/aplite/`, venv rebuild check and behavior.py invocation fixed.

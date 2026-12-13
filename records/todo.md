@@ -129,7 +129,7 @@ User 2026-11-21: plan it, skip for now.
   regenerate from `slot_data` alone; the rest generate one multiworld from the YAML folder at launch and find the slot
   by name. So "Add from YAML/folder" could give slot names + games and one generation for every slot.
 - `TrackerCore` is a plain class apart from the context (hopeful for one per slot).
-- Spike first (~0.5 session): two `TrackerCore`s in one process. Unknowns: `run_generator` touching settings/world
+- Spike done for YAML'd worlds ([UT multi-core spike](reports/20261212_ut-multi-core-spike.md)): shared launch generation works. YAML-less path spiked too (3 cores, Tunic x2 + Witness, no cross-talk). Original unknowns: `run_generator` touching settings/world
   registry, generation time and memory x N, YAML names with `{player}/{number}` not matching real slot names.
 - Fallback idea: reimplement just enough of UT for location lists (still needs a world generation per slot).
 
