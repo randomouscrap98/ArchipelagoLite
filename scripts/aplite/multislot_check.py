@@ -485,10 +485,25 @@ async def tracker_scenario() -> None:
         app.query_one("#address").value = ADDRESS
         app.apply_connection()
         app.add_slot("Alice")
+        app.select_row("Alice")
+        seen: dict[str, object] = {}
+        original_prepare = app.prepare_tracker
+
+        def watching_prepare(ctx):  # what the screen shows when UT's (blocking) generation starts
+            if ctx.slot_name == "Alice":
+                seen["page"] = list(ctx.feed.page.lines)
+                seen["tab"] = tracker_texts(app)
+            original_prepare(ctx)
+        app.prepare_tracker = watching_prepare
         app.add_slot("Bob")
         ok = await wait_for(pilot, lambda: all(c.slot and c.tracker_core.multiworld for c in app.contexts.values()), 40)
         alice, bob = app.contexts["Alice"], app.contexts["Bob"]
         check("tracker: both slots fill their page", ok, {n: len(c.feed.page.lines) for n, c in app.contexts.items()})
+        check("tracker: 'Generating' shown before UT generates", seen.get("page") == [multislot.GENERATING] and
+              multislot.GENERATING in " ".join(seen.get("tab") or []), seen)
+        check("tracker: 'Generating' gone after", not any(multislot.GENERATING in c.feed.page.lines
+                                                          for c in app.contexts.values()))
+        check("tracker: packets queued meanwhile are replayed", all(c.tracker_queue is None for c in app.contexts.values()))
         check("tracker: slots keep their own pages", alice.feed is not bob.feed and alice.feed.page is not bob.feed.page)
         check("tracker: one launch generation shared", app.tracker_source is not None and
               alice.tracker_core.launch_multiworld is bob.tracker_core.launch_multiworld is not None)
@@ -652,6 +667,8 @@ def main() -> None:
     game = fixture()
     with protected_state(move_custom=False):
         aplite_main.load()
+        from worlds.tracker import TrackerWorld  # UT's launch generation must not read the user's Players folder
+        TrackerWorld.settings.player_files_path = os.path.join(WORK, "players")
         server = subprocess.Popen([sys.executable, "MultiServer.py", "--port", str(PORT), "--hint_cost", "0", game],
                                   cwd=REPO, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL)

@@ -128,6 +128,9 @@ Built 2026-12-12 ([Multi-slot tracker](reports/20261212_multislot-tracker.md); s
 - User to try with their real UT setup (Players folder, a real room, archipelago.gg), and Windows.
 - Per-session YAML folder / "Add from YAML/folder" (today UT's `player_files_path` setting is used; an invalid YAML there
   makes every YAML'd slot show UT's generation error).
+- Maybe: run UT generation/recalculation on one dedicated thread so the UI doesn't freeze (user 2026-12-12: not now;
+  risky: `sys.argv`, global world state; see [Tracker generating message](reports/20261212_tracker-generating-message.md)).
+  Today a "Generating the tracker..." line shows meanwhile. Measure a slow world (Pokemon Emerald) first.
 - Not tested: same-game YAML-less slots with equal slot data, worlds far slower than Satisfactory (generation is
   synchronous on the event loop), YAML names not matching slot names.
 

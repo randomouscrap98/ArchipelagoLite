@@ -43,6 +43,9 @@ STATE_REFRESH = 0.5
 CHECK_TIMEOUT = 15.0
 """Seconds the Add slot dialog waits for a server that neither takes nor refuses a new slot (password dialog not
 counted). Refusals and failed connections end the check at once."""
+GENERATING = "Generating the tracker..."
+GENERATING_DELAY = 0.15
+"""Seconds between showing GENERATING and starting UT's generation (it blocks the loop, so the screen must draw first)."""
 SHUTDOWN_TIMEOUT = 5.0
 """Seconds to wait for the slots' connections to close when leaving."""
 
@@ -229,6 +232,9 @@ def context_class() -> type:
             super().__init__(None, owner.session.password)
             self.items_handling = 0b111  # UT's __init__ sets its own
             self.feed = tracker.Feed.attach(self) if self.uses_tracker else None
+            self.tracker_queue: list | None = None
+            """Packets that arrived while UT's Connected was waiting to run (None: nothing pending)."""
+            self.tracker_task: asyncio.Task | None = None
             self.owner = owner
             self.username = name  # also lets upstream auto-reconnect before the first successful connect
             self.slot_name = name
@@ -280,17 +286,50 @@ def context_class() -> type:
                 self.game = self.slot_info[self.slot].game
                 self.error = None
                 self.owner.slot_connected(self)
-            if self.uses_tracker:
-                try:
-                    if cmd == "Connected":
-                        self.owner.prepare_tracker(self)
-                    super().on_package(cmd, args)
-                except Exception as e:  # UT logged the details; a tracker failure must not drop the text client
-                    logger.error(f"Universal Tracker failed for {self.slot_name}: {e}")
+            if not self.uses_tracker:
+                return
+            if self.tracker_queue is not None:  # UT's Connected is still pending: keep the order
+                self.tracker_queue.append((cmd, args))
+            elif cmd == "Connected":
+                # UT generates its world inside this handler and blocks the whole client meanwhile: say so first, and
+                # give the screen a moment to draw it
+                self.tracker_queue = []
+                self.feed.page.resetData()  # UT's "Connect to a slot" line
+                self.feed.page.addLine(GENERATING)
+                self.owner.refresh_trackers()
+                self.tracker_task = asyncio.create_task(self.start_tracker(args), name=f"tracker {self.slot_name}")
+            else:
+                self.tracker_package(cmd, args)
+
+        def tracker_package(self, cmd: str, args: dict) -> None:
+            try:
+                super().on_package(cmd, args)
+            except Exception as e:  # UT logged the details; a tracker failure must not drop the text client
+                logger.error(f"Universal Tracker failed for {self.slot_name}: {e}")
+
+        async def start_tracker(self, args: dict) -> None:
+            await asyncio.sleep(GENERATING_DELAY)
+            try:
+                self.owner.prepare_tracker(self)
+                self.tracker_package("Connected", args)
+            finally:
+                page = self.feed.page
+                if GENERATING in page.lines:
+                    page.lines.remove(GENERATING)
+                    page.version += 1
+                queued, self.tracker_queue = self.tracker_queue or [], None
+            for cmd, queued_args in queued:
+                self.tracker_package(cmd, queued_args)
 
         def stop_tracker(self) -> None:
-            """UT starts a watcher task on every Connected and never ends it."""
-            if self.uses_tracker and self.watcher_task:
+            """UT starts a watcher task on every Connected and never ends it; a pending start is dropped."""
+            if not self.uses_tracker:
+                return
+            if self.tracker_task:
+                self.tracker_task.cancel()
+                self.tracker_task = None
+            self.tracker_queue = None
+            if self.watcher_task:
                 self.watcher_task.cancel()
                 self.watcher_task = None
 
@@ -940,8 +979,14 @@ class MultiClientApp(AppliteApp):
                     status.append(f"  │  {self.selected}: {ctx.hint_points} hint points")
         self.query_one("#status", Static).update(status)
         self.refresh_hints()
-        for pane in self.query(tracker.TrackerPane):
-            pane.refresh_lines()
+        self.refresh_trackers()
+
+    def refresh_trackers(self) -> None:
+        try:
+            for pane in self.query(tracker.TrackerPane):
+                pane.refresh_lines()
+        except NoMatches:  # closing
+            pass
 
     # hints (merged across slots, or the selected slot's)
 
