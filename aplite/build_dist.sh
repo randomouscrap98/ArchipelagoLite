@@ -22,7 +22,7 @@ VCRT_WHEEL=https://files.pythonhosted.org/packages/c2/6e/7ba5696e9d8c1bcb01352f0
 VCRT_SHA256=f3c3ac4f733a774f6ae209567e533bfde6f72dc1c10977733bfe09ce01e5b624
 BUILD="$REPO/build/aplite-dist"
 DIST="$REPO/dist"
-EXCLUDE='^(\.github|\.run|test|deploy|typings)/|^\.'  # git-tracked paths left out of the package
+EXCLUDE='^(\.github|\.run|test|deploy|typings|records|scripts)/|^\.'  # git-tracked paths left out of the package
 
 PATH="$PATH:$HOME/.local/bin"
 for tool in uv curl tar git; do
