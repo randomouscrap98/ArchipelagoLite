@@ -2,7 +2,7 @@
 Multi-slot client end to end (Textual pilot, in-process) against a local MultiServer running the 3-slot ChecksFinder
 fixture (Alice, Bob, Cara) in ignore/multislot/game (made by this script if missing).
 
-Usage: <aplite venv python> scripts/aplite/multislot_check.py [main|password|refusals]
+Usage: <aplite venv python> scripts/aplite/multislot_check.py [main|password|refusals|tracker]
 State files are backed up and restored (harness.protected_state). Port 38391.
 """
 from __future__ import annotations
@@ -33,6 +33,8 @@ sys.path.insert(0, REPO)
 os.chdir(REPO)
 PORT = 38391
 ADDRESS = f"localhost:{PORT}"
+YL_PORT = 38396
+YL_ADDRESS = f"localhost:{YL_PORT}"
 PW_PORT = 38392
 PW_ADDRESS = f"localhost:{PW_PORT}"
 PASSWORD = "secret"
@@ -56,6 +58,26 @@ def fixture() -> str:
         for name in ("Alice", "Bob", "Cara"):
             with open(os.path.join(players, f"{name}.yaml"), "w") as f:
                 f.write(f"name: {name}\ngame: ChecksFinder\nChecksFinder: {{}}\n")
+        subprocess.run([sys.executable, "Generate.py", "--player_files_path", players, "--outputpath", out],
+                       cwd=REPO, stdin=subprocess.DEVNULL, capture_output=True, check=True)
+        zips = [f for f in os.listdir(out) if f.endswith(".zip")]
+    game = os.path.join(out, zips[0])
+    if os.path.exists(game[:-4] + ".apsave"):
+        os.remove(game[:-4] + ".apsave")
+    return game
+
+
+def yamlless_fixture() -> str:
+    """A Tunic + Witness room (worlds that UT regenerates from slot data, no YAML needed) in ignore/multislot/ylcheck."""
+    out = os.path.join(WORK, "ylcheck", "game")
+    zips = [f for f in os.listdir(out) if f.endswith(".zip")] if os.path.isdir(out) else []
+    if not zips:
+        players = os.path.join(WORK, "ylcheck", "players")
+        os.makedirs(players, exist_ok=True)
+        os.makedirs(out, exist_ok=True)
+        for name, game in (("Tess", "TUNIC"), ("Wynn", "The Witness")):
+            with open(os.path.join(players, f"{name}.yaml"), "w") as f:
+                f.write(f"name: {name}\ngame: {game}\n{game}: {{}}\n")
         subprocess.run([sys.executable, "Generate.py", "--player_files_path", players, "--outputpath", out],
                        cwd=REPO, stdin=subprocess.DEVNULL, capture_output=True, check=True)
         zips = [f for f in os.listdir(out) if f.endswith(".zip")]
@@ -434,6 +456,149 @@ async def passwords() -> None:
     await ctx.shutdown()
 
 
+def tracker_texts(app) -> list[str]:
+    """What the Tracker tab's list shows."""
+    from aplite import tracker
+    options = app.query_one(tracker.TrackerPane).query_one("#tracker-list")
+    return [options.get_option_at_index(i).prompt.plain for i in range(options.option_count)]
+
+
+async def tracker_scenario() -> None:
+    """Universal Tracker per slot: the Tracker tab follows the selected slot (YAML'd ChecksFinder slots sharing one
+    launch generation; YAML-less Tunic / Witness slots from slot data alone)."""
+    from aplite import multislot, tracker, tui
+    from textual.widgets import TabbedContent
+    from worlds.tracker import TrackerWorld
+    root = logging.getLogger()
+    root.setLevel(logging.INFO)
+    handler = multislot.MultiLog()
+    root.addHandler(handler)
+    root.removeHandler(tui.log_buffer)
+    empty = os.path.join(TMP, "no-players")
+    os.makedirs(empty, exist_ok=True)
+    TrackerWorld.settings.player_files_path = os.path.join(WORK, "players")
+    app = multislot.MultiClientApp(handler)
+    async with app.run_test(size=(160, 45)) as pilot:
+        await pilot.pause(0.3)
+        check("tracker: tab exists", bool(app.query("#tab-tracker")))
+        check("tracker: In Logic hints column", "In Logic" in [str(c.label) for c in app.query_one("#hints").columns.values()])
+        app.query_one("#address").value = ADDRESS
+        app.apply_connection()
+        app.add_slot("Alice")
+        app.add_slot("Bob")
+        ok = await wait_for(pilot, lambda: all(c.slot and c.tracker_core.multiworld for c in app.contexts.values()), 40)
+        alice, bob = app.contexts["Alice"], app.contexts["Bob"]
+        check("tracker: both slots fill their page", ok, {n: len(c.feed.page.lines) for n, c in app.contexts.items()})
+        check("tracker: slots keep their own pages", alice.feed is not bob.feed and alice.feed.page is not bob.feed.page)
+        check("tracker: one launch generation shared", app.tracker_source is not None and
+              alice.tracker_core.launch_multiworld is bob.tracker_core.launch_multiworld is not None)
+        check("tracker: each core has its slot", {alice.tracker_core.player_id, bob.tracker_core.player_id} == {1, 2},
+              (alice.tracker_core.player_id, bob.tracker_core.player_id))
+        check("tracker: no gen error", not alice.tracker_core.gen_error and not bob.tracker_core.gen_error,
+              (alice.tracker_core.gen_error, bob.tracker_core.gen_error))
+        app.query_one(TabbedContent).active = "tab-tracker"
+        app.select_row(None)
+        await pilot.pause(0.6)
+        check("tracker: All slots shows the placeholder", tracker_texts(app) == ["Pick a slot on the left to see its tracker."],
+              tracker_texts(app))
+        app.select_row("Alice")
+        await pilot.pause(0.6)
+        shown = tracker_texts(app)
+        check("tracker: Alice's locations", len(shown) == len(alice.feed.page.lines) and "Tile 1" in " ".join(shown), shown[:3])
+        summary = str(app.query_one("#tracker-summary").content)
+        check("tracker: summary", "Locations:" in summary, summary)
+        app.save_screenshot("multislot-tracker.svg", os.path.join(REPO, "ignore", "screenshots"))
+        bob.feed.page.addLine("[color=default]Bob only[/color]")
+        app.select_row("Bob")
+        await pilot.pause(0.6)
+        check("tracker: Bob's own list", "Bob only" in " ".join(tracker_texts(app)))
+        app.select_row("Alice")
+        await pilot.pause(0.6)
+        check("tracker: Alice's list has no Bob lines", "Bob only" not in " ".join(tracker_texts(app)))
+        await pilot.press("ctrl+f")
+        await pilot.pause(0.2)
+        check("tracker: Ctrl+F focuses the tracker filter", app.focused is app.query_one("#tracker-filter"), app.focused)
+        app.query_one(TabbedContent).active = "tab-archipelago"
+        await pilot.press("ctrl+f")
+        await pilot.pause(0.2)
+        check("tracker: Ctrl+F elsewhere goes to hints", app.query_one(TabbedContent).active == "tab-hints")
+        suggester = app.query_one(tui.CommandInput).suggester
+        check("tracker: UT commands complete", "/get_logical_path" in suggester.local and
+              suggester.arg_kinds.get("/get_logical_path") == "location")
+        watcher = bob.watcher_task
+        check("tracker: watcher task running", watcher is not None and not watcher.done())
+        app.close_slot("Bob")
+        await pilot.pause(0.5)
+        check("tracker: closing a slot ends its watcher", watcher.done())
+        app.close_slot("Alice")
+        await pilot.pause(0.3)
+        check("tracker: no slots: generation forgotten", app.tracker_source is None)
+        # no YAML for the slot: UT's own message, the slot stays connected
+        TrackerWorld.settings.player_files_path = empty
+        app.add_slot("Alice")
+        ok = await wait_for(pilot, lambda: app.contexts["Alice"].slot and
+                            any("not able" in line for line in app.contexts["Alice"].feed.page.lines), 30)
+        alice = app.contexts["Alice"]
+        app.select_row("Alice")
+        await pilot.pause(0.6)
+        message = " ".join(tracker_texts(app))
+        check("tracker: no YAML: UT's message", ok and ("YAML" in message or "yaml" in message), message[:200])
+        check("tracker: no YAML: still connected", bool(alice.slot) and multislot.connected(alice))
+        app.dirty = False
+        contexts = list(app.contexts.values())
+    for ctx in contexts:
+        await multislot.MultiClientApp.close_context(ctx)
+
+    # YAML-less worlds: the room's slots regenerate from slot data, with no player files at all
+    app = multislot.MultiClientApp(handler)
+    async with app.run_test(size=(160, 45)) as pilot:
+        await pilot.pause(0.3)
+        app.query_one("#address").value = YL_ADDRESS
+        app.apply_connection()
+        app.add_slot("Tess")
+        app.add_slot("Wynn")
+        ok = await wait_for(pilot, lambda: all(c.slot and c.tracker_core.multiworld for c in app.contexts.values()), 60)
+        tess, wynn = app.contexts["Tess"], app.contexts["Wynn"]
+        check("tracker yamlless: both fill their page", ok, {n: len(c.feed.page.lines) for n, c in app.contexts.items()})
+        check("tracker yamlless: own games", (tess.game, wynn.game) == ("TUNIC", "The Witness"), (tess.game, wynn.game))
+        app.query_one(TabbedContent).active = "tab-tracker"
+        app.select_row("Tess")
+        await pilot.pause(0.6)
+        tunic = " ".join(tracker_texts(app))
+        app.select_row("Wynn")
+        await pilot.pause(0.6)
+        witness = " ".join(tracker_texts(app))
+        check("tracker yamlless: Tunic and Witness lists differ", tunic != witness and "Chest" in tunic, (tunic[:60], witness[:60]))
+        app.dirty = False
+        contexts = list(app.contexts.values())
+    for ctx in contexts:
+        await multislot.MultiClientApp.close_context(ctx)
+
+    # Universal Tracker missing: no tab, no column, the client works as before
+    multislot.context_class.cache_clear()
+    original = tracker.available
+    tracker.available = lambda: False
+    try:
+        app = multislot.MultiClientApp(handler)
+        async with app.run_test(size=(160, 45)) as pilot:
+            await pilot.pause(0.3)
+            check("no UT: no tab", not app.query("#tab-tracker"))
+            check("no UT: no column", "In Logic" not in [str(c.label) for c in app.query_one("#hints").columns.values()])
+            app.query_one("#address").value = ADDRESS
+            app.apply_connection()
+            app.add_slot("Alice")
+            ok = await wait_for(pilot, lambda: bool(app.contexts["Alice"].slot), 20)
+            check("no UT: slot connects", ok and not hasattr(app.contexts["Alice"], "tracker_core"))
+            app.dirty = False
+            contexts = list(app.contexts.values())
+        for ctx in contexts:
+            await multislot.MultiClientApp.close_context(ctx)
+    finally:
+        tracker.available = original
+        multislot.context_class.cache_clear()
+    root.removeHandler(handler)
+
+
 async def refusals() -> None:
     """The Add slot check ends as soon as an attempt ends, whatever the reason (a fake server refusing with
     IncompatibleVersion, which sets no ctx.error; a closed port), and times out only on silence."""
@@ -508,14 +673,28 @@ def main() -> None:
                 else:
                     sys.exit(f"server on {port} never listened")
             only = sys.argv[1] if len(sys.argv) > 1 else ""
+            if only in ("", "tracker"):
+                yl_game = yamlless_fixture()
+                yl_server = subprocess.Popen([sys.executable, "MultiServer.py", "--port", str(YL_PORT), yl_game],
+                                             cwd=REPO, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                             stderr=subprocess.DEVNULL)
+                deadline = time.monotonic() + 90
+                while time.monotonic() < deadline:
+                    try:
+                        socket.create_connection(("127.0.0.1", YL_PORT), 1).close()
+                        break
+                    except OSError:
+                        time.sleep(0.5)
             if only in ("", "main"):
                 asyncio.run(scenario())
             if only in ("", "password"):
                 asyncio.run(passwords())
             if only in ("", "refusals"):
                 asyncio.run(refusals())
+            if only in ("", "tracker"):
+                asyncio.run(tracker_scenario())
         finally:
-            for proc in (server, pw_server):
+            for proc in (server, pw_server, *([yl_server] if only in ("", "tracker") else [])):
                 proc.terminate()
                 proc.wait(10)
     print(f"\n{'FAILED: ' + ', '.join(FAILED) if FAILED else 'all passed'}")

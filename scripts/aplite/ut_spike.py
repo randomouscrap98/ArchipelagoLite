@@ -1,12 +1,14 @@
 """Spike (2026-12-12, not a test): two UT TrackerGameContexts in one process sharing one launch multiworld, against the
 multislot_check fixture (run that once first to make ignore/multislot/game). Port 38393.
 Usage: <aplite venv python> -O scripts/aplite/ut_spike.py [yamlless]  (SKIP_REQUIREMENTS_UPDATE=1 PYTHONPATH=.)
+"mixed": ignore/multislot/hv (ChecksFinder C1 [needs YAML] + Tunic, Satisfactory, OSRS, Mario Land 2), loop lag measured.
 "yamlless": ignore/multislot/yl (Tunic T1, T2 + The Witness W1; both worlds regenerate from slot data), 3 cores."""
 import asyncio, os, resource, socket, subprocess, sys, time
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 YL = "yamlless" in sys.argv
-HERE = os.path.join(REPO, "ignore", "multislot", "yl" if YL else "")
-SLOTS = ("T1", "T2", "W1") if YL else ("Alice", "Bob")
+MIX = "mixed" in sys.argv
+HERE = os.path.join(REPO, "ignore", "multislot", "yl" if YL else "hv" if MIX else "")
+SLOTS = ("T1", "T2", "W1") if YL else ("C1", "T1", "S1", "O1", "M1") if MIX else ("Alice", "Bob")
 GAMENAME = "TUNIC" if YL else "ChecksFinder"
 sys.path.insert(0, os.path.join(REPO, "scripts", "aplite"))
 sys.path.insert(0, REPO)
@@ -43,6 +45,11 @@ async def main():
         async def server_auth(self, password_requested=False):
             self.auth = SLOTS[0]
             await self.send_connect()
+    lag = [0.0]
+    async def lag_monitor():
+        while True:
+            t0 = time.monotonic(); await asyncio.sleep(0.05); lag[0] = max(lag[0], time.monotonic() - t0 - 0.05)
+    mon = asyncio.create_task(lag_monitor())
     cores = [Ctx(n) for n in SLOTS]
     a, b = cores[0], cores[1]
     print("rss before gen MB", rss())
@@ -63,9 +70,10 @@ async def main():
     for c in cores:  # one at a time: each core's init is synchronous generation on the shared loop
         t = time.monotonic()
         c.server_task = asyncio.create_task(server_loop(c), name="server loop")
-        ok = await wait(lambda: c.tracker_core.multiworld is not None or c.tracker_core.gen_error)
+        lag[0] = 0.0
+        ok = await wait(lambda: c.tracker_page.lines or c.tracker_core.gen_error)
         print(f"{c.slot_name_}: initialised {ok} in {time.monotonic()-t:.2f}s, rss {rss()}MB, "
-              f"gen_error={c.tracker_core.gen_error[:200]!r}")
+              f"max loop stall {lag[0]:.2f}s, gen_error={c.tracker_core.gen_error[:200]!r}")
     await asyncio.sleep(1)
     print("multiworld ids:", [id(c.tracker_core.multiworld) % 100000 for c in cores],
           "player ids:", [c.tracker_core.player_id for c in cores], "slots", [c.slot for c in cores])

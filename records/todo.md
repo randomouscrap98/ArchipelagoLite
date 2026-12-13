@@ -120,18 +120,16 @@ v1 released in lite.15 (2026-11-21). Built per the 2026-11-21 UX decisions (hist
   `server_auth` without calling the base (they keep their own prompt).
 - Not in v1: offline-items popup, copy-hint template, per-slot address override.
 
-### Later: UT tracker per slot
+### UT tracker per slot
 
-User 2026-11-21: plan it, skip for now.
+Built 2026-12-12 ([Multi-slot tracker](reports/20261212_multislot-tracker.md); spike:
+[UT multi-core spike](reports/20261212_ut-multi-core-spike.md)). Open:
 
-- Tracker tab follows the selected slot; disabled in "All".
-- UT builds its world two ways (`tracker.apworld` `TrackerCore.py:596-640`): worlds with `ut_can_gen_without_yaml`
-  regenerate from `slot_data` alone; the rest generate one multiworld from the YAML folder at launch and find the slot
-  by name. So "Add from YAML/folder" could give slot names + games and one generation for every slot.
-- `TrackerCore` is a plain class apart from the context (hopeful for one per slot).
-- Spike done for YAML'd worlds ([UT multi-core spike](reports/20261212_ut-multi-core-spike.md)): shared launch generation works. YAML-less path spiked too (3 cores, Tunic x2 + Witness, no cross-talk). Original unknowns: `run_generator` touching settings/world
-  registry, generation time and memory x N, YAML names with `{player}/{number}` not matching real slot names.
-- Fallback idea: reimplement just enough of UT for location lists (still needs a world generation per slot).
+- User to try with their real UT setup (Players folder, a real room, archipelago.gg), and Windows.
+- Per-session YAML folder / "Add from YAML/folder" (today UT's `player_files_path` setting is used; an invalid YAML there
+  makes every YAML'd slot show UT's generation error).
+- Not tested: same-game YAML-less slots with equal slot data, worlds far slower than Satisfactory (generation is
+  synchronous on the event loop), YAML names not matching slot names.
 
 ## Ideas (optional)
 

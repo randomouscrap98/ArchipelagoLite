@@ -73,7 +73,7 @@ can conflict, plus every runtime patch).
   tags records from upstream's global loggers. Every socket gets full text; merged view = per-(slot, key) counts vs
   shown counts (key = PrintJSON args via encode, else logger+text). `TABS` maps log tabs to line predicates; `view()`
   returns what a tab shows (tests use it: Textual defers writes to hidden tabs). No password box: slots ask through the shared
-  dialog, the answer is stored in the session. Sessions = YAML in
+  dialog, the answer is stored in the session. With UT installed `SlotContext` is built on `TrackerGameContext` (aplite.manual's trick); `prepare_tracker` runs UT's launch generation once (first Connected) and `tracker.share_generation` copies it + the settings to the other cores; `stop_tracker` cancels UT's GameWatcher; the Tracker tab binds the selected slot's `tracker.Feed`. Sessions = YAML in
   user_path("multisessions") (prefs multisession_dir, multislot_items, multislot_bell). Add slot dialog checks names first (`try_slot`: room
   known -> slot_info names; else connects unlisted in `pending` until Connected / an ended attempt (closed_count) /
   CHECK_TIMEOUT). `BROADCAST_TYPES` tag server-wide PrintJSON as [broadcast] in All slots. Slot pane 30% (min 30,

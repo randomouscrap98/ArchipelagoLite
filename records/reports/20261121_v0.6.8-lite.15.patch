@@ -1,0 +1,8 @@
+--- a/20261121_v0.6.8-lite.15.md
++++ b/20261121_v0.6.8-lite.15.md
+@@ -227,4 +227,4 @@
+ 
+ - 2026-11-21 wrap-up: scripts/aplite/svg2png.py (screenshot rendering), aplite architecture multislot entry refreshed, memory
+   updated (lite.15 shipped; screenshot feedback). Open: user to try multi-slot on a real room; Text Client could take
+-  the multi-slot input placeholder wording and min_width fix (offered, not asked for); UT tracker per slot (plan).
++  the multi-slot input placeholder wording and min_width fix (offered, not asked for).

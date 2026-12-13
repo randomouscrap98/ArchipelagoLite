@@ -1,0 +1,10 @@
+--- a/20261211_hints-in-logic-column.md
++++ b/20261211_hints-in-logic-column.md
+@@ -39,7 +39,6 @@
+     list). A hint that isn't ours and isn't found shows a dim `???`.
+   - Colours use existing roles, so the Client Colors screen needed nothing new: `hint_found` (Found),
+     `tracker_hinted_in_logic` (In Logic; cyan here, orange in UT), `tracker_out_of_logic` (Not Found).
+-- The multi-slot client's hints table is unchanged (it doesn't load UT).
+ - `docs/aplite/README.md`: one sentence about the column.
+ - `scripts/aplite/behavior.py`, `client_hints`: the fake tracker core now has `locations_available`. New checks for
+   the column header, an In Logic cell with its role colour, a Found cell, a dim `???` for a hint in another world,

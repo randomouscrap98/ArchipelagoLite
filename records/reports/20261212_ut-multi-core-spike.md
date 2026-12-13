@@ -46,16 +46,35 @@ others as before.
   life of the process (not freed on close); a reconnect with equal slot data hits the cache.
 - Same `GameWatcher` leak as before (3 tasks after shutdown).
 
-Still untested: big/slow worlds, mixed rooms (YAML'd + yamlless slots at once) and the UI side.
+
+
+## Results: mixed room, heavier worlds (same day)
+
+`ut_spike.py mixed`: ChecksFinder C1 (needs YAML) + Tunic T1, Satisfactory S1, Old School Runescape O1, Super Mario Land 2
+M1 (all YAML-less), five cores, with an event-loop lag monitor. One launch generation (0.01 s) served C1; the rest
+regenerated on Connected.
+
+| slot | init time | RSS after | longest loop stall |
+|------|-----------|-----------|--------------------|
+| C1 | 0.05 s | 452 MB | 0.00 s |
+| T1 | 0.05 s | 461 MB | 0.00 s |
+| S1 (Satisfactory, 378 locations) | 0.33 s | 470 MB | 0.00 s |
+| O1 | 0.08 s | 472 MB | 0.28 s |
+| M1 | 0.08 s | 474 MB | 0.03 s |
+
+Mixed YAML/YAML-less rooms work; the slot's game picks the path. All five pages populated, a check by C1 left the other four
+unchanged. Total about 30 MB for five cores. Generation stays synchronous on the event loop; with these worlds the
+longest stall was 0.28 s (the stall figure is the lag-monitor's max while that slot initialised, so it is coarse). No
+world here is slow enough to need a thread or subprocess; a pathological world would still stall every slot for as long as
+it generates, which the integration can accept (UT itself does the same in a single-slot client).
 
 ## Not tested
 
 - Same-game yamlless slots with *equal* slot data (cache hit across cores; likely fine, each core only reads it).
-- Slow worlds (event loop pauses during synchronous generation), YAML names that don't match slot names, the pane
-  switching between cores, close/reconnect.
+- Worlds far slower than Satisfactory, YAML names that don't match slot names. (Pane switching and close were
+  covered afterwards by the [integration](20261212_multislot-tracker.md).)
 
 ## Verdict
 
 The risky assumption holds for both paths: several cores can share one launch generation with no cross-talk. Both generation paths work
-in one process. Next: the multislot integration per the change map in
-the research note, with the three traps above handled.
+in one process. The multislot integration followed: [Universal Tracker in the multi-slot client](20261212_multislot-tracker.md).

@@ -77,8 +77,49 @@ class Label:
         self.text = ""
 
 
+class Feed:
+    """What UT writes for one context: its page and summary labels (installed with `attach`, before the context
+    connects)."""
+
+    def __init__(self) -> None:
+        self.page = Page()
+        self.labels = {name: Label() for name in LABELS}
+
+    @classmethod
+    def attach(cls, ctx: CommonContext) -> Feed:
+        feed = cls()
+        ctx.tracker_page = feed.page
+        for name, label in feed.labels.items():
+            setattr(ctx, f"tracker_{name}_label", label)
+        ctx.tracker_core.set_get_ut_color(lambda group: group)  # group names in the markup, styled by STYLES
+        return feed
+
+
 def supported(ctx: CommonContext) -> bool:
     return hasattr(ctx, "tracker_core")
+
+
+def available() -> bool:
+    """Is Universal Tracker installed (its client module imports)?"""
+    try:
+        import worlds.tracker.TrackerClient  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+SHARED_ATTRS = ("launch_multiworld", "output_format", "hide_excluded", "use_split", "enable_glitched_logic",
+                "sorting_priorities", "sorting_method", "enforce_deferred_connections", "player_folder_override",
+                "gen_error")
+"""What UT's `run_generator` sets on a TrackerCore besides the per-slot world: the launch generation (every YAML in the
+player folder, once) and the host settings it read. A core that never ran it lacks the settings (its first update dies
+with an AttributeError), so cores after the first copy them from the one that did."""
+
+
+def share_generation(source, core) -> None:
+    """Give `core` (a TrackerCore) the launch generation and settings `source` made."""
+    for name in SHARED_ATTRS:
+        setattr(core, name, getattr(source, name))
 
 
 class HintLogic:
@@ -133,16 +174,20 @@ class TrackerPane(Vertical):
     # Esc in an empty filter (FilterInput skips it) goes back to the command input
     BINDINGS = [Binding("escape", "app.focus_command", show=False)]
 
-    def __init__(self, ctx: CommonContext) -> None:
+    def __init__(self, ctx: CommonContext | None = None, empty: str = "Waiting for the tracker...") -> None:
+        """A client's tracker (`ctx`), or an unbound pane that shows `empty` until `bind` gives it a feed."""
         super().__init__()
-        self.ctx = ctx
-        self.page = Page()
-        self.labels = {name: Label() for name in LABELS}
+        self.feed = Feed.attach(ctx) if ctx else None
+        self.empty = empty
         self.shown: tuple | None = None
-        ctx.tracker_page = self.page
-        for name, label in self.labels.items():
-            setattr(ctx, f"tracker_{name}_label", label)
-        ctx.tracker_core.set_get_ut_color(lambda group: group)  # group names in the markup, styled by STYLES
+
+    def bind(self, feed: Feed | None, empty: str | None = None) -> None:
+        """Show another context's tracker (None: nothing), with `empty` as the message while it has no lines."""
+        self.feed = feed
+        if empty is not None:
+            self.empty = empty
+        if self.is_mounted:
+            self.refresh_lines()
 
     def compose(self) -> ComposeResult:
         yield Static(id="tracker-summary")
@@ -160,23 +205,25 @@ class TrackerPane(Vertical):
     def refresh_lines(self) -> None:
         """Re-render when UT changed something or the filter did (called from the app's state poll)."""
         query = self.query_one("#tracker-filter", FilterInput).value.casefold()
-        summary = tuple(label.text for label in self.labels.values())
-        key = (self.page.version, query, summary)
+        feed = self.feed
+        summary = tuple(label.text for label in feed.labels.values()) if feed else ()
+        key = (id(feed), feed.page.version if feed else 0, query, summary, self.empty)
         if key == self.shown:
             return
+        same_feed = self.shown is not None and self.shown[0] == key[0]
         self.shown = key
         status = self.query_one("#tracker-summary", Static)
         status.display = any(summary)
         status.update(Text("  │  ").join(to_text(text) for text in summary if text))
-        lines = [to_text(line) for line in list(self.page.lines)]
+        lines = [to_text(line) for line in list(feed.page.lines)] if feed else []
         options = self.query_one("#tracker-list", OptionList)
-        old = [options.get_option_at_index(i).prompt for i in range(options.option_count)]
-        highlighted, scroll_y = options.highlighted, options.scroll_y
+        # another slot's tracker starts at the top; the same one keeps the user's place
+        old = [options.get_option_at_index(i).prompt for i in range(options.option_count)] if same_feed else []
+        highlighted, scroll_y = (options.highlighted, options.scroll_y) if same_feed else (None, 0)
         top = min(int(scroll_y), len(old) - 1)  # assumes one line per entry (tracker lines are short)
         options.clear_options()
         options.add_options([line for line in lines if query in line.plain.casefold()]
-                            or [Text("No matches." if query and lines else "Waiting for the tracker...",
-                                     style="dim")])
+                            or [Text("No matches." if query and lines else self.empty, style="dim")])
         # Keep the user's place when entries appear/disappear above it: the highlight and the top visible line follow
         # their entry's text (nearest match, names can repeat in headers), else stay at the same index
         new = [options.get_option_at_index(i).prompt for i in range(options.option_count)]

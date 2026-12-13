@@ -30,7 +30,7 @@ from textual.widgets.option_list import Option
 from textual.widgets.tabbed_content import ContentTab
 
 import Utils
-from aplite import colors, glyphs, nav, prefs
+from aplite import colors, glyphs, nav, prefs, tracker
 from aplite.combo import FilterInput, highlight_first
 from aplite.nav import AppliteApp, on_app_thread, terminal_handlers
 
@@ -210,17 +210,25 @@ def context_class() -> type:
     from CommonClient import CommonContext, logger
     from NetUtils import encode
 
-    class SlotContext(CommonContext):
+    if tracker.available():  # like aplite.manual: Universal Tracker's context as the base, so each slot tracks itself
+        from worlds.tracker.TrackerClient import TrackerGameContext as Base
+    else:
+        Base = CommonContext
+
+    class SlotContext(Base):
         """The Text Client's context (CommonClient.run_as_textclient's TextContext), for one slot of a session: never
         prompts for the name, asks for a missing room password in the session's one dialog, and stops before Connect
-        in a different room."""
-        tags = CommonContext.tags | {"TextOnly"}
+        in a different room. With Universal Tracker installed it is also that slot's tracker (`feed` is its page)."""
+        tags = Base.tags | {"TextOnly"}
         game = ""  # empty matches any game
         items_handling = 0b111  # receive all items for /received
-        want_slot_data = False
+        want_slot_data = Base is not CommonContext  # UT's Connected handler reads slot_data
+        uses_tracker = Base is not CommonContext
 
         def __init__(self, owner: MultiClientApp, name: str) -> None:
             super().__init__(None, owner.session.password)
+            self.items_handling = 0b111  # UT's __init__ sets its own
+            self.feed = tracker.Feed.attach(self) if self.uses_tracker else None
             self.owner = owner
             self.username = name  # also lets upstream auto-reconnect before the first successful connect
             self.slot_name = name
@@ -272,10 +280,28 @@ def context_class() -> type:
                 self.game = self.slot_info[self.slot].game
                 self.error = None
                 self.owner.slot_connected(self)
+            if self.uses_tracker:
+                try:
+                    if cmd == "Connected":
+                        self.owner.prepare_tracker(self)
+                    super().on_package(cmd, args)
+                except Exception as e:  # UT logged the details; a tracker failure must not drop the text client
+                    logger.error(f"Universal Tracker failed for {self.slot_name}: {e}")
+
+        def stop_tracker(self) -> None:
+            """UT starts a watcher task on every Connected and never ends it."""
+            if self.uses_tracker and self.watcher_task:
+                self.watcher_task.cancel()
+                self.watcher_task = None
 
         async def disconnect(self, allow_autoreconnect: bool = False) -> None:
             self.game = ""
+            self.stop_tracker()
             await super().disconnect(allow_autoreconnect)
+
+        async def shutdown(self) -> None:
+            self.stop_tracker()
+            await super().shutdown()
 
         def on_print_json(self, args: dict) -> None:
             import copy
@@ -455,6 +481,9 @@ class MultiClientApp(AppliteApp):
         self.processors: dict[str, typing.Any] = {}
         self.pending: set[str] = set()
         """Slots being checked by the Add slot dialog: connected, but not listed or in the session yet."""
+        self.tracker_source: typing.Any = None
+        """The TrackerCore that ran UT's launch generation (every YAML of the player folder, once) for all slots; None
+        until a slot first connects (and again once the last slot closes, so new YAMLs are read)."""
         self.selected: str | None = None
         self.loaded_path: Path | None = None
         self.dirty = False
@@ -490,6 +519,9 @@ class MultiClientApp(AppliteApp):
                         yield SelectableLog(id="log-chat", wrap=True, min_width=20)
                     with TabPane("All", id="tab-all"):
                         yield SelectableLog(id="log-all", wrap=True, min_width=20)
+                    if tracker.available():
+                        with TabPane("Tracker", id="tab-tracker"):
+                            yield tracker.TrackerPane()
                     with TabPane("Hints", id="tab-hints"):
                         yield HintsPane()
                 with Horizontal(id="filters"):
@@ -506,6 +538,8 @@ class MultiClientApp(AppliteApp):
     def on_mount(self) -> None:
         self.query_one("#hints", DataTable).add_columns("Receiving", "Item", "Finding", "Location", "Entrance",
                                                         "Status")
+        if tracker.available():
+            self.query_one("#hints", DataTable).add_column("In Logic")
         self.refresh_slot_list()
         self.select(None)
         self.log_handler.sink = lambda line: on_app_thread(self, self.route, line)
@@ -640,6 +674,8 @@ class MultiClientApp(AppliteApp):
         if name in self.session.slots:
             self.session.slots.remove(name)
         asyncio.create_task(self.close_context(ctx), name=f"close {name}")
+        if not self.contexts:
+            self.tracker_source = None
         self.log_handler.forget(name, everything=was_pending)
         if was_pending:
             self.rebuild_logs()
@@ -654,6 +690,17 @@ class MultiClientApp(AppliteApp):
             await asyncio.wait_for(ctx.shutdown(), SHUTDOWN_TIMEOUT)
         except (asyncio.TimeoutError, Exception):
             pass
+
+    def prepare_tracker(self, ctx: CommonContext) -> None:
+        """Before UT handles a slot's Connected: the first slot runs UT's launch generation (synchronously, as UT's own
+        client does at startup); the others share its result. Worlds that regenerate from slot data don't use it."""
+        core = ctx.tracker_core
+        if self.tracker_source is None:
+            core.run_generator(None, None)
+            self.tracker_source = core
+        elif core is not self.tracker_source:
+            tracker.share_generation(self.tracker_source, core)
+        ctx.use_split = core.use_split
 
     def room_names(self) -> list[str] | None:
         """Every player slot name of the room, once any slot has connected; else None."""
@@ -845,6 +892,14 @@ class MultiClientApp(AppliteApp):
         self._hints_snapshot = None
         self.rebuild_logs()
         self.refresh_hints()
+        self.bind_tracker()
+
+    def bind_tracker(self) -> None:
+        """The Tracker tab shows the selected slot's tracker."""
+        for pane in self.query(tracker.TrackerPane):
+            ctx = self.contexts[self.selected] if self.selected else None
+            pane.bind(ctx.feed if ctx else None,
+                      "Waiting for the tracker..." if ctx else "Pick a slot on the left to see its tracker.")
 
     def command_placeholder(self, name: str) -> str:
         game = self.contexts[name].game
@@ -885,6 +940,8 @@ class MultiClientApp(AppliteApp):
                     status.append(f"  │  {self.selected}: {ctx.hint_points} hint points")
         self.query_one("#status", Static).update(status)
         self.refresh_hints()
+        for pane in self.query(tracker.TrackerPane):
+            pane.refresh_lines()
 
     # hints (merged across slots, or the selected slot's)
 
@@ -897,7 +954,9 @@ class MultiClientApp(AppliteApp):
         from aplite.tui import hint_status_display, read_hints
         from NetUtils import HintStatus
         sources = self.hint_sources()
-        snapshot = [(id(ctx), [dict(h) for h in read_hints(ctx)]) for ctx in sources]
+        selected = self.contexts[self.selected] if self.selected else None
+        logic = tracker.hint_logic(selected) if selected else None  # UT's logic is the one slot's: not in "All slots"
+        snapshot = ([(id(ctx), [dict(h) for h in read_hints(ctx)]) for ctx in sources], logic and set(logic.available))
         if snapshot == self._hints_snapshot:
             return
         self._hints_snapshot = snapshot
@@ -927,7 +986,7 @@ class MultiClientApp(AppliteApp):
             editable = status != HintStatus.HINT_FOUND and ctx.slot_concerns_self(hint["receiving_player"])
             if editable:
                 status_text.stylize("underline")
-            table.add_row(
+            cells = [
                 render({"type": "player_id", "text": hint["receiving_player"]}),
                 render({"type": "item_id", "text": hint["item"], "flags": hint["item_flags"],
                         "player": hint["receiving_player"]}),
@@ -935,8 +994,11 @@ class MultiClientApp(AppliteApp):
                 render({"type": "location_id", "text": hint["location"], "player": hint["finding_player"]}),
                 Text(hint["entrance"], style=colors.style("entrance")) if hint["entrance"] else Text("Vanilla"),
                 status_text,
-                key=str(len(self._hint_rows)),
-            )
+            ]
+            if tracker.available():
+                cells.append(logic.cell(hint["location"], status == HintStatus.HINT_FOUND,
+                                        ctx.slot_concerns_self(hint["finding_player"])) if logic else Text(""))
+            table.add_row(*cells, key=str(len(self._hint_rows)))
             self._hint_rows.append((hint, status, ctx if editable else None))
         if table.row_count:
             table.move_cursor(row=min(cursor, table.row_count - 1), animate=False)
@@ -1028,9 +1090,14 @@ class MultiClientApp(AppliteApp):
             command.focus()
 
     def action_focus_search(self) -> None:
+        """The search of the current tab when it has one (Tracker), else the Hints tab's."""
         tabs = self.query_one(TabbedContent)
-        tabs.active = "tab-hints"
-        self.query_one("#hint-input").focus()
+        search = tabs.query_one(f"#{tabs.active}").query(".tab-search")
+        if search:
+            search.first().focus()
+        else:
+            tabs.active = "tab-hints"
+            self.query_one("#hint-input").focus()
 
     @on(Button.Pressed, "#add")
     def action_add_slot(self) -> None:

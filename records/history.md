@@ -23,6 +23,7 @@ The retired `ignore/claude` notes were migrated on 2026-12-11. The full raw work
 
 ## Work log
 
+- 2026-12-12 — [Multi-slot tracker](reports/20261212_multislot-tracker.md) — Tracker tab follows the selected slot, In Logic hints column, shared UT launch generation; multislot_check `tracker` scenario.
 - 2026-12-12 — [UT multi-core spike](reports/20261212_ut-multi-core-spike.md) — UT cores share one launch generation (YAML'd) or regenerate per slot (YAML-less) without cross-talk; settings, watcher-task and tag traps found.
 - 2026-12-12 — [UT support in the multi-slot client](research/20261212_multi-client-ut-support.md) — integration shape, YAML-less versus YAML-based generation, shared-state risks and the two-core spike.
 - 2026-12-11 — [Hints tab: UT In Logic column](reports/20261211_hints-in-logic-column.md) — with Universal Tracker, the Hints tab shows Found / In Logic / Not Found per hint, as in UT's Kivy client, but a gray ??? for hints in other worlds.
