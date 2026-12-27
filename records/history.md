@@ -23,6 +23,7 @@ The retired `ignore/claude` notes were migrated on 2026-12-11. The full raw work
 
 ## Work log
 
+- 2026-12-27 — [Options Creator: previous game's section carried into the next saved YAML](reports/20261227_options-save-previous-game-sections.md) — saving another game in the same session no longer keeps earlier games' option sections; clears stale edited tracking.
 - 2026-12-13 — [v0.6.8-lite.16](reports/20261213_v0.6.8-lite.16.md) — released (tag at 608bbe77): release notes, pre-release review and tests, dist excludes records/scripts; multi-slot UT, In Logic column, Generate Ctrl+A, self-host history.
 - 2026-12-12 — [Tracker generating message](reports/20261212_tracker-generating-message.md) — "Generating the tracker..." shown before UT's blocking generation; thread idea parked.
 - 2026-12-12 — [Multi-slot tracker](reports/20261212_multislot-tracker.md) — Tracker tab follows the selected slot, In Logic hints column, shared UT launch generation; multislot_check `tracker` scenario.

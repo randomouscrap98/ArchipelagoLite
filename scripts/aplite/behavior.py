@@ -496,6 +496,71 @@ async def options_creator() -> None:
               and docs[1][game] == {choice: second} and game not in docs[2], docs[1:])
 
 
+async def options_saves() -> None:
+    """Saving YAMLs for another game in the same session doesn't carry the previous game's section along."""
+    import Utils
+    from aplite.master_detail import EditorApp
+    from aplite.options_creator import OptionsScreen, kind
+    screen = OptionsScreen()
+    app = record(EditorApp(screen, "t"))
+
+    def change_choice() -> tuple[str, object]:
+        for key, option in screen.options.items():
+            if kind(option) == "choice":
+                names = list(option.name_lookup.values())
+                if len(names) > 1:
+                    return key, names[1] if screen.values[key] != names[1] else names[0]
+        raise AssertionError("no choice option to edit")
+
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot)
+        first, second = "Ocarina of Time", "A Link to the Past"
+        if not {first, second} <= set(screen.worlds):
+            first, second = sorted(screen.worlds)[:2]
+        screen.query_one("#name").value = "Solo"
+        await settle(pilot)
+        screen.select_game(first)
+        await settle(pilot)
+        key, value = change_choice()
+        screen.set_value(key, value)
+        await settle(pilot)
+        one = Path(TMP, "solo-one.yaml")
+        screen.save_file(one)
+        await settle(pilot)
+        with open(one, encoding="utf-8") as f:
+            docs_one = list(Utils.parse_yamls(f))
+        check("saves: first file is the first game only",
+              len(docs_one) == 1 and docs_one[0].get("game") == first and first in docs_one[0]
+              and list(docs_one[0])[-1] == first, list(docs_one[0]))
+
+        screen.select_game(second)
+        await settle(pilot)
+        key2, value2 = change_choice()
+        screen.set_value(key2, value2)
+        await settle(pilot)
+        two = Path(TMP, "solo-two.yaml")
+        screen.save_file(two)
+        await settle(pilot)
+        with open(two, encoding="utf-8") as f:
+            docs_two = list(Utils.parse_yamls(f))
+        check("saves: second file has only its game",
+              len(docs_two) == 1 and docs_two[0].get("game") == second and second in docs_two[0]
+              and list(docs_two[0])[-1] == second and first not in docs_two[0], list(docs_two[0]))
+        check("saves: second game's edit written", docs_two[0][second][key2] == value2)
+
+        screen.select_game(first)
+        await settle(pilot)
+        three = Path(TMP, "solo-three.yaml")
+        screen.save_file(three)
+        await settle(pilot)
+        with open(three, encoding="utf-8") as f:
+            docs_three = list(Utils.parse_yamls(f))
+        check("saves: switching back drops the other game too",
+              len(docs_three) == 1 and docs_three[0].get("game") == first
+              and list(docs_three[0])[-1] == first and second not in docs_three[0], list(docs_three[0]))
+        check("saves: first game's edit kept", docs_three[0][first][key] == value)
+
+
 async def options_players() -> None:
     """Multi-player YAMLs (the user's 8-player example): tabs, raw players for games not installed, Ctrl+Y menu
     (export, remove, new, add), save keeps untouched players as loaded, weighted games ask on first show."""
@@ -1679,7 +1744,7 @@ def prefs_defaults() -> None:
 
 TESTS = {
     "selfhost_settings": selfhost_settings, "command_suggester": command_suggester, "selfhost_games_click": selfhost_games_click, "host_settings": host_settings, "options_creator": options_creator,
-    "options_players": options_players,
+    "options_saves": options_saves, "options_players": options_players,
     "file_picker": file_picker, "generate_gui": generate_gui, "generate_meta": generate_meta, "generate_players": generate_players, "generate_folder": generate_folder, "docs_reader": docs_reader, "colors": colors_and_hints, "hints": client_hints, "log_select": client_log_select,
     "game_pickers": game_pickers, "selfhost_helpers": selfhost_helpers, "prompt_relay": prompt_relay,
     "launcher_cache": launcher_cache, "launcher_duplicates": launcher_duplicates, "prefs_defaults": prefs_defaults,

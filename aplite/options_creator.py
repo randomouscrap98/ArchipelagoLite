@@ -234,15 +234,23 @@ class Player:
 
     def document(self) -> dict:
         """The document Save writes: as loaded (raw edits and the name included) unless an option was edited or the
-        game changed; then the edited games' sections (all their values) are written too."""
-        games = set(self.edited)
-        if self.game is not None and self.game != self.doc.get("game") and not isinstance(self.doc.get("game"), dict):
-            games.add(self.game)
+        game changed; then the current game's section (and, for a YAML weighting several games, the edited games'
+        sections) is written with all its values. Changing the game of a single-game YAML drops its previous section."""
+        doc_game = self.doc.get("game")
+        weighted = isinstance(doc_game, dict)
+        changed_game = not weighted and self.game is not None and doc_game != self.game
+        if weighted:
+            games = set(self.edited)
+        else:
+            games = {self.game} if changed_game or self.game in self.edited else set()
         if self.game is None or not games:
             content = self.raw if self.raw is not None else self.doc
             return {"name": self.name, **without_name(content)}
-        others = {game: self.values_by_game[game] for game in games if game != self.game}
-        return player_yaml(self.doc, self.name, self.game, self.values_by_game[self.game], others)
+        loaded = self.doc
+        if changed_game and doc_game is not None:
+            loaded = {key: value for key, value in loaded.items() if key != doc_game}
+        others = {game: self.values_by_game[game] for game in games if game != self.game} if weighted else {}
+        return player_yaml(loaded, self.name, self.game, self.values_by_game[self.game], others)
 
 
 class SaveScreen(ModalScreen[Path | None]):
@@ -984,6 +992,7 @@ class OptionsScreen(MasterDetailScreen):
             return
         for player, doc in zip(self.players, documents):
             player.doc = doc
+            player.edited.clear()
             if player.raw is not None:
                 player.raw = without_name(doc)
         self.loaded_path = path
