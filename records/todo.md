@@ -46,6 +46,11 @@ Open work only. Completed work is in [history.md](history.md); design and refere
 
 ## Ideas to decide
 
+- Options Creator: switching games with unsaved edits to the previous game then saving B drops A's edits from the
+  file (they survive in memory until switching back or closing; no dirty guard on the game list). Offered
+  2026-12-27, not decided: save-time notice in `save_file()` before `edited.clear()` when `edited` holds other
+  games; must not be in `write()` (`player_export()` leaves the player dirty). Details:
+  [previous game's section](reports/20261227_options-save-previous-game-sections.md).
 - Options Creator: arrowing onto a weighted player's tab pops its game picker (Esc returns to the tabs).
   Alternative: ask only on Enter / Ctrl+N/B. User 2026-11-07: fine as is until tried by hand.
 - Ship the built-in apworlds' compiled code in the dist (prebuilt `apworld-code.bin` entries, keyed by content

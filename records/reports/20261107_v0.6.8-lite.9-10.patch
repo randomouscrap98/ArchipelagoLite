@@ -1,0 +1,11 @@
+--- a/20261107_v0.6.8-lite.9-10.md
++++ b/20261107_v0.6.8-lite.9-10.md
+@@ -216,7 +216,7 @@
+   (screen's game/values_by_game/loaded are views of the shown player); Tabs #players shown with 2+; Ctrl+Y PlayersMenu
+   (new/add/export/remove); Ctrl+N/B switch; raw players (game not available: one RAW row, YAML editor over the
+   document minus name; also single YAMLs); weighted games ask on first show; Player.document() writes as loaded unless
+-  edited (edited set) or the game changed, and every edited game's section. Generate Seed already flags missing games
++  edited (edited set) or the game changed. Generate Seed already flags missing games
+   per player (checked with the example). behavior options_players (37 checks), glyphscan options-players; behavior
+   ALL OK, checks 240 (118 games), smoke 26, keys_check OK.
+ 

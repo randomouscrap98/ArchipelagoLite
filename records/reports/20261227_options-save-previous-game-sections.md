@@ -31,6 +31,26 @@ earlier game sections, so the files accumulated one full option block per previo
   verifies each file has only its own game's section and value, then switches back to the first game and
   verifies the second game is dropped again while the first game's edit is kept.
 
+## Known limitation and follow-up
+
+- Switching games has no dirty guard (unlike Load, Remove, Esc/close and Ctrl+Q/Ctrl+L, which all `confirm_twice`).
+  Edit game A, switch to B and save without saving A first: A's edits are not written anywhere. They survive in
+  memory in `values_by_game` (switching back to A before closing recovers them and lets A be saved); closing
+  after saving B loses them. This is the tradeoff for the reported fix: the old code wrote A's section into B's
+  file. Possible follow-up (offered 2026-12-27, not decided): a save-time notice in `save_file()` before
+  `edited.clear()` when `player.edited` holds games other than the current one. It must be in `save_file()`, not
+  `write()`: `player_export()` calls `write(path, [player])` and intentionally leaves the player marked dirty.
+- Multi-player tabs: `Save` still writes every tab into one file (`---` separated), by design. Tabs never shared
+  sections; the reported accumulation came from changing the game in one tab. To make separate single-player
+  YAMLs from tabs, use Ctrl+Y "Export this player to its own file".
+
+## Review
+
+- Reviewed 2026-12-27: no functional issues; weighted/multi-game paths unchanged and covered by
+  `options_players`; the new `options_saves` test is a real regression guard.
+- Old report wording that implied every edited game's section is always written was corrected for single-game
+  documents via `20261107_v0.6.8-lite.9-10.patch`.
+
 ## Verification
 
 - `behavior.py options`: ALL OK. Ran `options_creator`, new `options_saves` (5 checks) and `options_players`
