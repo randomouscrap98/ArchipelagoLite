@@ -1,0 +1,11 @@
+--- a/20261212_multislot-tracker.md
++++ b/20261212_multislot-tracker.md
+@@ -39,7 +39,7 @@
+ 
+ ## Known limits and follow-ups
+ 
+-- Not tried with the user's real UT setup (a real room, their Players folder) or archipelago.gg; Windows untested.
++- Not tried on archipelago.gg; Windows untested.
+ - The launch generation reads UT's `player_files_path` (default `Players`): with an invalid YAML there it fails once and
+   every YAML'd slot shows UT's "Internal world was not able to be generated" (same as UT's own client). No per-session
+   YAML folder yet (the todo's "Add from YAML/folder" idea).

@@ -125,7 +125,8 @@ v1 released in lite.15 (2026-11-21). Built per the 2026-11-21 UX decisions (hist
 Built 2026-12-12 ([Multi-slot tracker](reports/20261212_multislot-tracker.md); spike:
 [UT multi-core spike](reports/20261212_ut-multi-core-spike.md)). Open:
 
-- User to try with their real UT setup (Players folder, a real room, archipelago.gg), and Windows.
+- Released in lite.16; the user tested it locally with the Hints In Logic column (2026-12-13). Still untried:
+  archipelago.gg rooms and Windows.
 - Per-session YAML folder / "Add from YAML/folder" (today UT's `player_files_path` setting is used; an invalid YAML there
   makes every YAML'd slot show UT's generation error).
 - Maybe: run UT generation/recalculation on one dedicated thread so the UI doesn't freeze (user 2026-12-12: not now;
@@ -162,7 +163,8 @@ Built 2026-12-12 ([Multi-slot tracker](reports/20261212_multislot-tracker.md); s
 
 - Delete the merged local branches b.2-b.14 (all merged into main as of 2026-11-15; the agent does not touch git).
 - UT tracker scroll/highlight anchoring (`aplite/tracker.py`): only tested headless; confirm with the reporter.
-- lite.15 released (tagged `v0.6.8-lite.15` at `42a0366b`, 2026-11-21). Later work goes to lite.16. Least-tested in
+- lite.16 released (tagged `v0.6.8-lite.16` at `608bbe77`, 2026-12-13). Later work goes to lite.17. Least-tested in
+  lite.16: multi-slot UT on archipelago.gg and Windows, Generate Ctrl+A on Windows. Least-tested in
   lite.15: the multi-slot client on a real archipelago.gg room (wss, port change -> "Different room", 5+ slots, long
   sessions), the password dialog with real clients, the self-host stray-port reset on the user's server (restart
   should move room 2802c3f6 back to 38281). Least-tested in lite.14 (`756ab1d5`): Banjo-Tooie with the real game
